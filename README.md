@@ -2,6 +2,8 @@
 
 [Open the route finder](https://bmtc-bus-route.vercel.app/)
 
+On Android, open the site in Chrome and choose **Add to Home screen** → **Install**. On iPhone, use **Share** → **Add to Home Screen** in Safari. Wait for **Available offline** before disconnecting.
+
 Check whether a Bengaluru BMTC bus serves your destination. Enter a number such as **500D** and choose **Central Silk Board**. Check the direction and route variant, then tap a timeline to see every stop. The number beside each stop is its position from the start of that trip.
 
 The Plan a trip tab lists direct buses for the selected direction, sorted by the fewest stops. Enable **Include connecting buses** for suggested trips with one change at a shared stop. Suggestions use stop order and count, without live schedules or transfer times. Select either field to use Home or Starred stops.
@@ -24,7 +26,7 @@ bun run build
 bun start
 ```
 
-Open [localhost:3000](http://127.0.0.1:3000). The build embeds the full lookup table and client code in `out/index.html`. You can copy that file alone for offline use. For a hosted copy, serve it alongside `out/sw.js` over HTTPS.
+Open [localhost:3000](http://127.0.0.1:3000). The build embeds the full lookup table and client code in `out/index.html`. You can copy that file alone for offline use. For a hosted copy, serve it alongside `out/sw.js`, `out/app.webmanifest`, `out/192.png` and `out/512.png` over HTTPS.
 
 ## Deployment
 

@@ -1,7 +1,7 @@
 # BMTC Route Finder
 
 - Use Bun and TypeScript. Run `bun run build` then `bun start` for the local preview.
-- Next.js exports the static page. Deploy only `out/index.html` and `out/sw.js` together over HTTPS. The HTML file also works on its own from disk.
+- Next.js exports the static page. Deploy `out/index.html`, `out/sw.js`, `out/app.webmanifest` and both exported PNG icons together over HTTPS. The HTML file also works on its own from disk.
 - Keep the two-input lookup local, with no network calls for searches, external assets, or client framework runtime.
 - Keep `routes.json.gz` in Git. Run `bun run refresh` to regenerate from the pinned Vonter/bmtc-gtfs CSV. When changing the revision in refresh.ts, update the source link and snapshot date in page.html. Retain ODbL attribution for the derived database.
 - Ignore /temp/ completely. Use /agent_temp/ for disposable build files.
