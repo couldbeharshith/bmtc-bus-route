@@ -8,6 +8,10 @@ const [names, routeLabels, paths]: [string[], string[], string[]] = JSON.parse(
 );
 const bus = document.querySelector<HTMLInputElement>("#bus")!;
 const stop = document.querySelector<HTMLInputElement>("#stop")!;
+const start = document.querySelector<HTMLInputElement>("#start")!;
+let editing = stop;
+let between = false;
+const routes: Route[] = [];
 const answer = document.getElementById("answer")!;
 const key = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 const stopKeys = names.map(key);
@@ -19,6 +23,7 @@ for (const [index, name] of routeLabels.entries()) {
     name,
     Array.from(paths[index], (c) => c.charCodeAt(0) - 64),
   ];
+  routes.push(route);
   const first = name.split(" ")[0];
   const base = /\d/.test(first) ? first : name;
   baseNumbers.set(key(base), base);
@@ -127,12 +132,16 @@ try {
   notice.textContent = "Saved stops could not be loaded.";
 }
 
-function selectedStop() {
-  if (names.includes(stop.value)) return stop.value;
-  return names[stopKeys.indexOf(key(stop.value))] || "";
+function selectedStop(input = stop) {
+  if (names.includes(input.value)) return input.value;
+  return names[stopKeys.indexOf(key(input.value))] || "";
 }
 function showActions() {
-  const name = selectedStop();
+  const name = selectedStop(editing);
+  const caption = byId("editing");
+  caption.hidden = !between;
+  caption.textContent = (editing === start ? "Starting stop" : "Destination stop") +
+    (name ? " · " + name : "");
   byId("actions").hidden = !name;
   homeButton.querySelector("span")!.textContent =
     name === home ? "Home" : "Set home";
@@ -148,15 +157,16 @@ function showSaved(open: boolean) {
   saved.hidden = !open;
   document.querySelector<HTMLButtonElement>("button[type=submit]")!.disabled =
     open;
-  byId("destination").hidden = open;
-  byId("actions").hidden = open || !selectedStop();
+  byId("destination").hidden = open && !between;
+  byId("origin").hidden = !between;
+  byId("actions").hidden = open || !selectedStop(editing);
   favourites.querySelector("span")!.textContent = open
     ? "Close favourites"
     : "Favourites";
   favourites.setAttribute("aria-expanded", String(open));
   saved.textContent = "";
   if (!open) return;
-  const available = groups.get(key(bus.value));
+  const available = between ? undefined : groups.get(key(bus.value));
   const served = new Set(
     available?.flatMap(([, ids]) => ids.slice(1).map((i) => names[i])),
   );
@@ -175,11 +185,11 @@ function showSaved(open: boolean) {
     );
   for (const name of list) {
     const button = choice(name, () => {
-      stop.value = name;
+      editing.value = name;
       stopChanged();
-      if (!bus.value) bus.focus();
+      if (!between && !bus.value) bus.focus();
     });
-    if (name === selectedStop()) button.setAttribute("aria-current", "true");
+    if (name === selectedStop(editing)) button.setAttribute("aria-current", "true");
     const notes = [];
     if (name === home) notes.push("Home");
     if (served.has(name)) notes.push("On " + bus.value.trim());
@@ -202,12 +212,12 @@ function save() {
   }
 }
 homeButton.onclick = () => {
-  const name = selectedStop();
+  const name = selectedStop(editing);
   home = home === name ? "" : name;
   save();
 };
 star.onclick = () => {
-  const name = selectedStop();
+  const name = selectedStop(editing);
   if (!stars.delete(name)) stars.add(name);
   save();
 };
@@ -292,7 +302,7 @@ function suggestStops(input: HTMLInputElement) {
     const q = key(input.value);
     if (!q || stopKeys.includes(q)) return;
     const served = new Set<number>();
-    {
+    if (!between) {
       for (const [, ids] of groups.get(key(bus.value)) || [])
         ids.forEach((id) => served.add(id));
     }
@@ -349,10 +359,36 @@ function suggestStops(input: HTMLInputElement) {
     }
   };
 }
-suggestStops(stop);
-stop.addEventListener("focus", () => {
-  if (selectedStop()) stop.select();
-});
+for (const input of [start, stop]) {
+  suggestStops(input);
+  input.addEventListener("focus", () => {
+    editing = input;
+    showSaved(false);
+    showActions();
+    if (selectedStop(input)) input.select();
+  });
+}
+
+function setMode(direct: boolean) {
+  between = direct;
+  editing = direct ? start : stop;
+  bus.disabled = direct;
+  start.disabled = !direct;
+  byId("number").hidden = direct;
+  byId("by-bus").setAttribute("aria-pressed", String(!direct));
+  byId("between").setAttribute("aria-pressed", String(direct));
+  byId("hint").textContent = direct
+    ? "Find direct buses between two stops."
+    : "Check if your bus stops at your destination.";
+  document.querySelector("button[type=submit]")!.textContent =
+    direct ? "Find buses" : "Check route";
+  answer.classList.toggle("direct", direct);
+  if (direct) similar.textContent = "";
+  else showNumbers();
+  stopChanged();
+}
+byId("between").onclick = () => setMode(true);
+byId("by-bus").onclick = () => setMode(false);
 
 function pulse(match: boolean) {
   const layer = element("div");
@@ -410,18 +446,67 @@ function search() {
     ),
     element("p", "Tap a route to see all stops."),
   );
+  renderRoutes([...main, ...found.filter((r) => !main.includes(r))],
+    (id, i) => i > 0 && matches(id) ? (exact ? "Your stop" : "Match") : "");
+}
+
+function findBuses() {
+  const from = names.indexOf(selectedStop(start));
+  const to = names.indexOf(selectedStop(stop));
+  if (from < 0 || to < 0 || from === to) {
+    answer.append(element("h2", from < 0 || to < 0
+      ? "Choose both stops from the suggestions"
+      : "Choose two different stops"));
+    return;
+  }
+  // Keep the shortest direct ride for each bus label, including loop routes.
+  const rides = new Map<string, { route: Route; board: number; exit: number }>();
+  for (const route of routes) {
+    const [name, ids] = route;
+    let board = -1;
+    for (let i = 0; i < ids.length; i++) {
+      if (ids[i] === from) board = i;
+      if (board < 0 || ids[i] !== to) continue;
+      const previous = rides.get(name);
+      if (!previous || i - board < previous.exit - previous.board)
+        rides.set(name, { route, board, exit: i });
+    }
+  }
+  if (!rides.size) {
+    answer.append(element("h2", "No direct buses in this direction"));
+    return;
+  }
+  const sorted = [...rides.values()].sort(
+    (a, b) => (a.exit - a.board) - (b.exit - b.board),
+  );
+  answer.append(
+    element("h2", rides.size + (rides.size === 1 ? " direct bus" : " direct buses")),
+    element("p", "Fewest stops first. Tap a bus to see its route."),
+  );
+  renderRoutes(sorted.map(ride => ride.route), (_, i, name) => {
+    const { board, exit } = rides.get(name)!;
+    return i === board ? "Board here" : i === exit ? "Get off here" : "";
+  }, name => {
+    const { board, exit } = rides.get(name)!;
+    return exit - board;
+  });
+}
+
+function renderRoutes(
+  results: Route[],
+  marker: (id: number, index: number, name: string) => string,
+  rideLength?: (name: string) => number,
+) {
   const fragment = document.createDocumentFragment();
-  for (const [name, ids] of [
-    ...main,
-    ...found.filter((r) => !main.includes(r)),
-  ]) {
+  for (const [name, ids] of results) {
+    const count = rideLength ? rideLength(name) : ids.length;
     const details = element("details");
     const summary = element("summary");
     const heading = element("span");
     heading.className = "route-heading";
     heading.append(
       element("strong", name),
-      element("span", ids.length + " stops"),
+      element("span", count + (count === 1 ? " stop" : " stops")),
     );
     summary.append(heading);
 
@@ -430,7 +515,7 @@ function search() {
       line.className = "timeline";
       let previous = -1;
       ids.forEach((id, i) => {
-        const hit = i > 0 && matches(id);
+        const hit = marker(id, i, name);
         const end = i === ids.length - 1;
         if (!full && i && !hit && !end) return;
         const point = element(full ? "li" : "span");
@@ -443,7 +528,7 @@ function search() {
           label.append(
             element(
               "small",
-              (exact ? "Your stop" : "Match") + (end ? " · Last stop" : ""),
+              hit + (end ? " · Last stop" : ""),
             ),
           );
         }
@@ -452,7 +537,7 @@ function search() {
       });
       return line;
     }
-    summary.append(timeline(false));
+    if (!rideLength) summary.append(timeline(false));
     details.append(summary);
     details.ontoggle = () => {
       if (!details.open || details.childElementCount > 1) return;
@@ -473,7 +558,9 @@ document.forms[0].onsubmit = (e) => {
   bus.blur();
   stop.blur();
   clearResult();
-  search();
+  start.blur();
+  if (between) findBuses();
+  else search();
 };
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
   navigator.serviceWorker

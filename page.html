@@ -695,6 +695,33 @@
         footer { margin-top: 16px; }
         footer, #system { font-size: 12px; }
       }
+      .modes {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        padding: 3px;
+        margin: 12px 0;
+        background: var(--shade);
+        border-radius: 12px;
+      }
+      .modes button[type="button"] {
+        font-size: 14px;
+        min-height: 38px;
+        padding: 4px;
+        color: var(--muted);
+      }
+      .modes button[aria-pressed="true"] {
+        background: var(--ink);
+        color: var(--page);
+        border-radius: 9px;
+      }
+      #editing {
+        margin: 10px 6px 0;
+        font-size: 13px;
+        overflow-wrap: anywhere;
+      }
+      .direct summary .timeline { display: none; }
+      .direct .route-heading { border: 0; padding: 12px; }
+      .direct details { margin-top: 6px; }
     </style>
   </head>
   <body>
@@ -720,10 +747,18 @@
         </button>
       </header>
       <h1>Route finder</h1>
-      <p>Check if your bus stops at your destination.</p>
+      <div class="modes" role="group" aria-label="Search by">
+        <button type="button" id="by-bus" aria-pressed="true">Bus number</button>
+        <button type="button" id="between" aria-pressed="false">Between stops</button>
+      </div>
+      <p id="hint">Check if your bus stops at your destination.</p>
       <form autocomplete="off">
         <div class="journey">
-          <div class="field">
+          <div class="field" id="origin" hidden>
+            <i aria-hidden="true"></i><label for="start">Starting stop</label>
+            <input id="start" placeholder="e.g. Majestic" required disabled enterkeyhint="next" />
+          </div>
+          <div class="field" id="number">
             <i aria-hidden="true"></i><label for="bus">Bus number</label
             ><input
               id="bus"
@@ -750,6 +785,7 @@
           </div>
           <div id="saved" hidden></div>
         </div>
+        <p id="editing" hidden></p>
         <div class="row">
           <button
             type="button"
