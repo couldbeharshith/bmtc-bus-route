@@ -15,6 +15,14 @@ const routes: Route[] = [];
 const answer = document.getElementById("answer")!;
 const key = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 const stopKeys = names.map(key);
+const initials = new Map<string, number[]>();
+names.forEach((name, i) => {
+  const abbreviation = key(name.split(/\s+/).map(word => word[0]).join(""));
+  if (abbreviation.length < 2) return;
+  const ids = initials.get(abbreviation) || [];
+  ids.push(i);
+  initials.set(abbreviation, ids);
+});
 const numbers = new Map<string, string>();
 const baseNumbers = new Map<string, string>();
 const groups = new Map<string, Route[]>();
@@ -134,7 +142,11 @@ try {
 
 function selectedStop(input = stop) {
   if (names.includes(input.value)) return input.value;
-  return names[stopKeys.indexOf(key(input.value))] || "";
+  const q = key(input.value);
+  const exact = stopKeys.indexOf(q);
+  if (exact >= 0) return names[exact];
+  const ids = initials.get(q);
+  return ids?.length === 1 ? names[ids[0]] : "";
 }
 function showActions() {
   const name = selectedStop(editing);
@@ -306,11 +318,15 @@ function suggestStops(input: HTMLInputElement) {
       for (const [, ids] of groups.get(key(bus.value)) || [])
         ids.forEach((id) => served.add(id));
     }
-    const ranked: number[][] = [[], [], [], [], []];
+    const abbreviated = initials.get(q);
+    const ranked: number[][] = [[], [], [], [], [], []];
     stopKeys.forEach((k, i) => {
       const pos = k.indexOf(q);
-      if (pos < 0) return;
-      const rank = k === q ? 0 : (served.has(i) ? 1 : 3) + Number(pos > 0);
+      const initialMatch = abbreviated?.includes(i);
+      if (pos < 0 && !initialMatch) return;
+      const rank = initialMatch
+        ? Number(!served.has(i))
+        : (served.has(i) ? 2 : 4) + Number(pos > 0);
       if (ranked[rank].length < 7) ranked[rank].push(i);
     });
     list.textContent = "";
@@ -414,7 +430,7 @@ function pulse(match: boolean) {
 
 function search() {
   const available = groups.get(key(bus.value));
-  const q = key(stop.value);
+  const q = key(selectedStop() || stop.value);
   if (!available) {
     answer.append(
       element("h2", "Bus number not found"),
@@ -422,7 +438,8 @@ function search() {
     );
     return;
   }
-  if (!q || !stopKeys.some((k) => k.includes(q))) {
+  const abbreviated = initials.get(q);
+  if (!q || (!abbreviated && !stopKeys.some((k) => k.includes(q)))) {
     answer.append(
       element("h2", "Stop not found"),
       element("p", "Try part of the stop name and choose a suggestion."),
@@ -431,7 +448,7 @@ function search() {
   }
   const exact = stopKeys.includes(q);
   const matches = (id: number) =>
-    exact ? stopKeys[id] === q : stopKeys[id].includes(q);
+    exact ? stopKeys[id] === q : stopKeys[id].includes(q) || abbreviated?.includes(id);
   const found = available.filter(([, ids]) => ids.slice(1).some(matches));
   pulse(found.length > 0);
   if (!found.length) {
