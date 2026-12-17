@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <link rel="icon" href="data:," />
+    <title>BMTC Route Finder · Bengaluru</title>
+    <script>
+      const root = document.documentElement;
+      const systemLight =
+        window.matchMedia && matchMedia("(prefers-color-scheme: light)");
+      let preference;
+      try {
+        preference = localStorage.getItem("bmtc.theme");
+      } catch {}
+      function applyTheme() {
+        const manual = preference === "dark" || preference === "light";
+        const mode = manual
+          ? preference
+          : systemLight && systemLight.matches
+            ? "light"
+            : "dark";
+        root.dataset.theme = mode;
+        const toggle = document.getElementById("theme");
+        if (!toggle) return;
+        toggle.title =
+          mode === "dark" ? "Switch to light mode" : "Switch to dark mode";
+        toggle.setAttribute("aria-label", toggle.title);
+        document.getElementById("system").hidden = !manual;
+      }
+      function chooseTheme(value) {
+        preference = value;
+        applyTheme();
+        try {
+          if (value) localStorage.setItem("bmtc.theme", value);
+          else localStorage.removeItem("bmtc.theme");
+        } catch {}
+      }
+      applyTheme();
+      document.addEventListener("DOMContentLoaded", () => {
+        applyTheme();
+        const toggle = document.getElementById("theme");
+        toggle.onclick = () =>
+          chooseTheme(root.dataset.theme === "dark" ? "light" : "dark");
+        document.getElementById("system").onclick = () => {
+          chooseTheme(null);
+          toggle.focus();
+        };
+        if (systemLight) systemLight.addListener(applyTheme);
+      });
+    </script>
+    <style>
+      :root {
+        color-scheme: dark;
+        --page: #000;
+        --ink: #ededed;
+        --muted: #a1a1a1;
+        --line: #3d3d3d;
+        --shade: #242424;
+        --hover: #ccc;
+        --surface: #0a0a0a;
+        --focus: #aaa;
+        --sun: block;
+        --moon: none;
+      }
+      :root[data-theme="light"] {
+        color-scheme: light;
+        --page: #fff;
+        --ink: #171717;
+        --muted: #666;
+        --line: #ccc;
+        --shade: #ebebeb;
+        --hover: #333;
+        --surface: #ffffff;
+        --focus: #666;
+        --sun: none;
+        --moon: block;
+      }
+      #sun {
+        display: var(--sun);
+      }
+      #moon {
+        display: var(--moon);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--page);
+        color: var(--ink);
+        font:
+          16px/1.45 "Geist",
+          "Helvetica Neue",
+          Arial,
+          sans-serif;
+      }
+      main {
+        width: min(100% - 40px, 440px);
+        margin: clamp(28px, 15vh, 155px) auto 40px;
+      }
+      .pulse {
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        background: #470e15;
+        animation:
+          expand 550ms ease-out,
+          fade 650ms ease-in 3.55s forwards;
+      }
+      .pulse.match {
+        background: #003824;
+      }
+      :root[data-theme="light"] .pulse {
+        background: #ffe2e2;
+      }
+      :root[data-theme="light"] .pulse.match {
+        background: #d6f5e3;
+      }
+      @keyframes expand {
+        from {
+          clip-path: circle(0% at center);
+        }
+        to {
+          clip-path: circle(71% at center);
+        }
+      }
+      @keyframes fade {
+        to {
+          opacity: 0;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .pulse {
+          animation: fade 650ms ease-in 3s forwards;
+        }
+      }
+      footer {
+        text-align: center;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        margin-bottom: 6px;
+      }
+      #theme {
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        flex-shrink: 0;
+        border: 1px solid var(--line);
+        border-radius: 50%;
+        color: var(--ink);
+      }
+      #system {
+        font-size: 14px;
+        color: var(--muted);
+        text-decoration: underline;
+        font-weight: normal;
+      }
+      h1 {
+        font-size: clamp(23px, 7.1vw, 34px);
+        letter-spacing: -0.045em;
+        margin: 0;
+        line-height: 1.2;
+      }
+      p {
+        margin: 0;
+        color: var(--muted);
+      }
+      form {
+        margin-top: 32px;
+      }
+      label {
+        display: block;
+        font-weight: 600;
+        margin: 20px 0 7px;
+      }
+      .field {
+        position: relative;
+      }
+      input,
+      button {
+        font: inherit;
+        color: inherit;
+        border-radius: 8px;
+        width: 100%;
+        min-height: 56px;
+      }
+      input {
+        padding: 12px 14px 12px 49px;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        font-size: 18px;
+      }
+      input::placeholder {
+        color: var(--muted);
+      }
+      .field svg,
+      button svg,
+      footer svg {
+        width: 22px;
+        height: 22px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.9;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .field svg {
+        position: absolute;
+        top: 17px;
+        left: 16px;
+        pointer-events: none;
+        color: var(--muted);
+      }
+      button[type="submit"] {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        background: var(--ink);
+        color: var(--page);
+        border: 0;
+        font-weight: 600;
+        font-size: 18px;
+        margin: 16px 0 0;
+      }
+      button[type="submit"]:hover {
+        background: var(--hover);
+      }
+      button {
+        cursor: pointer;
+      }
+      button[type="button"] {
+        width: auto;
+        min-height: 42px;
+        color: var(--ink);
+        background: transparent;
+        font-size: 15px;
+        font-weight: 600;
+        padding: 6px 9px;
+        border: 0;
+      }
+      button[type="button"]:hover,
+      button[aria-pressed="true"],
+      button[aria-expanded="true"] {
+        background: var(--shade);
+      }
+      .row,
+      #similar:not(:empty) {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 8px;
+        gap: 4px;
+      }
+      .row label {
+        margin: 0;
+      }
+      .row[hidden] {
+        display: none;
+      }
+      #similar:not(:empty) {
+        overflow-x: auto;
+        scrollbar-width: none;
+        padding: 5px;
+        gap: 7px;
+        justify-content: flex-start;
+        font-size: 14px;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+      #similar::-webkit-scrollbar {
+        display: none;
+      }
+      #similar button {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        min-width: max-content;
+      }
+      #similar button:hover {
+        background: var(--shade);
+      }
+      #saved {
+        max-height: 32vh;
+        overflow: auto;
+        margin: 4px 0 10px;
+        padding: 6px 10px;
+        background: var(--surface);
+        border-radius: 8px;
+        border: 1px solid var(--line);
+      }
+      #saved button {
+        width: 100%;
+        text-align: left;
+        overflow-wrap: anywhere;
+      }
+      #saved small {
+        display: block;
+        color: var(--muted);
+        font-weight: normal;
+      }
+      #saved p,
+      #notice {
+        font-size: 14px;
+      }
+      #saved p {
+        padding: 8px;
+      }
+      @media (max-width: 355px) {
+        button[type="button"] {
+          font-size: 14px;
+          padding: 5px;
+        }
+      }
+      :focus-visible {
+        outline: 3px solid var(--focus);
+        outline-offset: 2px;
+      }
+      footer {
+        margin: 24px auto 0;
+        color: var(--muted);
+        font-size: 14px;
+      }
+      footer svg {
+        width: 17px;
+        height: 17px;
+        vertical-align: -4px;
+        margin-right: 4px;
+      }
+      footer p {
+        margin-top: 8px;
+        font-size: 13px;
+      }
+      a {
+        color: inherit;
+      }
+      .suggestions {
+        position: absolute;
+        top: 100%;
+        z-index: 2;
+        width: 100%;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        box-shadow: 0 6px 12px #0002;
+        border-radius: 8px;
+        max-height: 34vh;
+        overflow: auto;
+      }
+      [role="option"] {
+        padding: 12px;
+        cursor: pointer;
+      }
+      [aria-selected="true"],
+      [role="option"]:hover {
+        background: var(--shade);
+      }
+      #answer:not(:empty) {
+        margin-top: 24px;
+        border-top: 1px solid var(--line);
+        padding-top: 18px;
+      }
+      h2 {
+        font-size: 21px;
+        margin: 0 0 6px;
+        overflow-wrap: anywhere;
+      }
+      details {
+        margin-top: 12px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        color: var(--ink);
+        overflow-wrap: anywhere;
+      }
+      summary {
+        display: block;
+        cursor: pointer;
+        list-style: none;
+        border-radius: inherit;
+      }
+      summary::-webkit-details-marker,
+      details[open] summary .timeline {
+        display: none;
+      }
+      .route-heading {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 14px 16px;
+        border-bottom: 1px solid var(--shade);
+      }
+      .route-heading strong {
+        font-size: 17px;
+        line-height: 1.2;
+      }
+      .route-heading span {
+        margin-left: auto;
+        white-space: nowrap;
+        font-size: 14px;
+        color: var(--muted);
+      }
+      .route-heading::after {
+        content: "";
+        width: 7px;
+        height: 7px;
+        flex: none;
+        border: solid currentColor;
+        border-width: 0 1.5px 1.5px 0;
+        transform: translateY(-2px) rotate(45deg);
+        margin-right: 3px;
+      }
+      details[open] .route-heading::after {
+        transform: translateY(2px) rotate(225deg);
+      }
+      .timeline {
+        display: block;
+        margin: 0;
+        padding: 7px 16px;
+        list-style: none;
+      }
+      .point {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        position: relative;
+        padding: 10px 0 10px 26px;
+        line-height: 1.35;
+      }
+      .point::before,
+      .point::after {
+        content: "";
+        position: absolute;
+      }
+      .point::before {
+        left: 6px;
+        top: 0;
+        bottom: 0;
+        border-left: 2px solid var(--line);
+      }
+      .point:first-child::before {
+        top: 50%;
+      }
+      .point:last-child::before {
+        bottom: 50%;
+      }
+      .point::after {
+        left: 3px;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--surface);
+        box-shadow:
+          0 0 0 1.5px var(--muted),
+          0 0 0 4px var(--surface);
+      }
+      .point.gap::before,
+      .point:has(+ .gap)::before {
+        border-left: 2px dotted var(--muted);
+      }
+      .point span:last-child {
+        flex: none;
+        white-space: nowrap;
+        font-size: 13px;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+      .hit span:first-child {
+        font-weight: 700;
+      }
+      .hit small {
+        display: block;
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 400;
+        margin-top: 3px;
+      }
+      .hit::after {
+        background: var(--ink);
+        box-shadow:
+          0 0 0 2px var(--surface),
+          0 0 0 4px var(--ink),
+          0 0 0 6px var(--surface);
+      }
+      ol.timeline .point {
+        padding-block: 8px;
+        font-size: 15px;
+      }
+      ol.timeline .hit {
+        background: var(--shade);
+        box-shadow: 0 0 0 6px var(--shade);
+        border-radius: 4px;
+      }
+      details button[type="button"] {
+        width: 100%;
+        border-top: 1px solid var(--line);
+        border-radius: 0 0 12px 12px;
+      }
+      @media (max-height: 720px) {
+        main {
+          margin-top: 16px;
+        }
+
+        form {
+          margin-top: 14px;
+        }
+        label {
+          margin-top: 14px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>BMTC Route Finder</h1>
+        <button type="button" id="theme" aria-label="Switch to light mode">
+          <svg id="sun" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path
+              d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"
+            />
+          </svg>
+          <svg id="moon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z" />
+          </svg>
+        </button>
+      </header>
+      <p>Check if your bus stops at your destination.</p>
+      <form autocomplete="off">
+        <label for="bus">Bus number</label>
+        <div class="field">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="4" y="3" width="16" height="16" rx="3" />
+            <path d="M4 13h16M4 7h16M7 19v2m10-2v2M8 16h.1m7.9 0h.1" />
+          </svg>
+          <input
+            id="bus"
+            placeholder="e.g. 500D"
+            required
+            spellcheck="false"
+            autocapitalize="characters"
+            enterkeyhint="next"
+          />
+        </div>
+        <div id="similar" role="group" aria-label="Similar bus numbers"></div>
+        <div class="row">
+          <label for="stop">Destination stop</label>
+          <button
+            type="button"
+            id="favourites"
+            aria-expanded="false"
+            aria-controls="saved"
+          >
+            ★ Favourites
+          </button>
+        </div>
+        <div id="saved" hidden></div>
+        <div class="field">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
+            <circle cx="12" cy="10" r="2.8" />
+          </svg>
+          <input
+            id="stop"
+            placeholder="e.g. Central Silk Board"
+            required
+            enterkeyhint="search"
+          />
+        </div>
+        <div class="row" id="actions" hidden>
+          <button type="button" id="home" aria-pressed="false">
+            Set as home
+          </button>
+          <button type="button" id="star" aria-pressed="false">
+            ☆ Favourite
+          </button>
+        </div>
+        <p id="notice" role="status"></p>
+        <button type="submit">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="10" cy="10" r="7" />
+            <path d="m15 15 6 6" /></svg
+          >Check route
+        </button>
+      </form>
+      <section id="answer" aria-live="polite"></section>
+      <footer>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="m2 2 20 20M2 8q2-2 5-2.7M11 4.5Q17 4 22 8M5 12q3-2.5 6-2.5M16 10q2 .6 3 2M8 16q4-3 8 0M12 20h.1"
+          /></svg
+        ><span id="offline">Searches work offline</span>
+        <p>
+          Bengaluru ·
+          <a
+            href="https://github.com/Vonter/bmtc-gtfs/tree/9932a4feec2df3d6586e16501cafb132e5d62fc8"
+            >Vonter BMTC data</a
+          >
+          · Dec 2026 ·
+          <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>
+        </p>
+        <button type="button" id="system" hidden>Use system theme</button>
+      </footer>
+    </main>
+    <script id="data" type="application/octet-stream">
+      {{routes}}
+    </script>
+    <!-- prettier-ignore -->
+    <script>{{script}}</script>
+  </body>
+</html>
+

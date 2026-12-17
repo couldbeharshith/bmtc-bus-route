@@ -1,0 +1,6 @@
+temp/
+agent_temp/
+.next/
+out/
+node_modules/
+.env*
