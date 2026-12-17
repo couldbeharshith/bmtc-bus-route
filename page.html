@@ -333,8 +333,7 @@
       button[aria-expanded="true"] {
         background: var(--shade);
       }
-      .row,
-      #similar:not(:empty) {
+      .row {
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -367,25 +366,24 @@
         fill: currentColor;
       }
       #similar:not(:empty) {
-        overflow-x: auto;
-        scrollbar-width: none;
-        padding: 0 12px 10px 52px;
-        margin-top: 0;
-        gap: 7px;
-        justify-content: flex-start;
-        font-size: 14px;
-        color: var(--muted);
-        white-space: nowrap;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 6px;
+        padding: 9px 12px 12px 52px;
       }
-      #similar::-webkit-scrollbar {
-        display: none;
+      #similar span {
+        grid-column: 1 / -1;
+        font-size: 13px;
+        color: var(--muted);
       }
       #similar button {
         font-size: 14px;
-        min-height: 40px;
+        min-height: 38px;
+        padding: 4px 2px;
+        overflow-wrap: anywhere;
         background: var(--surface);
         border: 1px solid var(--line);
-        min-width: max-content;
+        border-radius: 8px;
       }
       #similar button:hover {
         background: var(--shade);
@@ -663,6 +661,39 @@
         header {
           margin-bottom: 24px;
         }
+      }
+      @media (max-width: 600px) {
+        main {
+          width: calc(100% - 28px);
+          margin: 14px auto 24px;
+        }
+        header { margin-bottom: 14px; }
+        .brand { font-size: 17px; }
+        .brand svg { width: 28px; height: 28px; }
+        h1 { font-size: 26px; margin-bottom: 3px; }
+        main > p { font-size: 14px; }
+        form { margin-top: 16px; }
+        .journey:before { left: 19px; top: 42px; bottom: 46px; }
+        .field i { left: 14px; top: 27px; }
+        .field svg { left: 9px; top: 22px; }
+        #destination:before, #saved:before, label { left: 40px; }
+        label { top: 9px; font-size: 12px; }
+        input {
+          height: 66px;
+          padding: 24px 10px 6px 40px;
+          font-size: 16px;
+        }
+        #bus { font-size: 18px; }
+        #similar:not(:empty) { padding-left: 40px; }
+        #similar button, .row button[type="button"] { font-size: 13px; }
+        .row { margin-top: 3px; }
+        button[type="submit"] {
+          min-height: 46px;
+          margin-top: 8px;
+          font-size: 16px;
+        }
+        footer { margin-top: 16px; }
+        footer, #system { font-size: 12px; }
       }
     </style>
   </head>

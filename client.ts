@@ -93,7 +93,7 @@ function showNumbers() {
   }
   ranked.sort((a, b) => a.score - b.score);
   if (!ranked.length) return;
-  similar.append(groups.has(q) ? "Similar" : "Try");
+  similar.append(element("span", groups.has(q) ? "Similar" : "Try"));
   for (const { id } of ranked.slice(0, 16)) {
     const label = candidates.get(id)!;
     similar.append(
@@ -106,7 +106,6 @@ function showNumbers() {
       }),
     );
   }
-  similar.scrollLeft = 0;
 }
 
 const homeButton = byId("home");
@@ -245,12 +244,22 @@ bus.onkeydown = (event) => {
   }
 };
 similar.onkeydown = (event) => {
-  const button = event.target as HTMLButtonElement;
-  if (event.key === "ArrowRight")
-    (button.nextElementSibling as HTMLElement)?.focus();
-  if (event.key === "ArrowLeft")
-    (button.previousElementSibling as HTMLElement)?.focus();
-  if (event.key === "Escape" || event.key === "ArrowUp") bus.focus();
+  const buttons = Array.from(similar.querySelectorAll("button"));
+  const index = buttons.indexOf(event.target as HTMLButtonElement);
+  const columns = getComputedStyle(similar).gridTemplateColumns.split(" ").length;
+  const steps: Record<string, number> = {
+    ArrowRight: 1,
+    ArrowLeft: -1,
+    ArrowDown: columns,
+    ArrowUp: -columns,
+  };
+  if (event.key === "Escape" || (event.key === "ArrowUp" && index < columns)) {
+    event.preventDefault();
+    bus.focus();
+  } else if (steps[event.key]) {
+    event.preventDefault();
+    buttons[index + steps[event.key]]?.focus();
+  }
 };
 stop.value = home;
 showActions();
