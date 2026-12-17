@@ -465,8 +465,6 @@ document.forms[0].onsubmit = (e) => {
   stop.blur();
   clearResult();
   search();
-  if (answer.getBoundingClientRect().bottom > window.innerHeight)
-    answer.scrollIntoView({ block: "start" });
 };
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
   navigator.serviceWorker
