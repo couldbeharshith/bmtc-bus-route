@@ -24,7 +24,7 @@ Open [localhost:3000](http://127.0.0.1:3000). The build embeds the full lookup t
 
 ## Deployment
 
-Vercel uses `vercel.json` to build and serve the static export. The production branch is `main`. To enable push deployments, grant the Vercel GitHub App access to this repository and connect it in the project's Git settings. For a manual production deployment from a linked checkout, run `vercel --prod`.
+Vercel uses `vercel.json` to build and serve the static export. The production branch is `main`. Pushes to `main` automatically trigger a production deployment. For a manual production deployment from a linked checkout, run `vercel --prod`.
 
 ## Data and licence
 

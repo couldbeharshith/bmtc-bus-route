@@ -97,8 +97,8 @@
           sans-serif;
       }
       main {
-        width: min(100% - 40px, 440px);
-        margin: clamp(28px, 15vh, 155px) auto 40px;
+        width: min(100% - 40px, 460px);
+        margin: clamp(28px, 8vh, 90px) auto 40px;
       }
       .pulse {
         position: fixed;
@@ -145,7 +145,7 @@
         align-items: center;
         justify-content: space-between;
         gap: 6px;
-        margin-bottom: 6px;
+        margin-bottom: clamp(28px, 6vh, 56px);
       }
       #theme {
         display: grid;
@@ -164,9 +164,9 @@
         font-weight: normal;
       }
       h1 {
-        font-size: clamp(23px, 7.1vw, 34px);
-        letter-spacing: -0.045em;
-        margin: 0;
+        font-size: clamp(34px, 9vw, 42px);
+        letter-spacing: -0.055em;
+        margin: 0 0 6px;
         line-height: 1.2;
       }
       p {
@@ -176,27 +176,108 @@
       form {
         margin-top: 32px;
       }
-      label {
-        display: block;
-        font-weight: 600;
-        margin: 20px 0 7px;
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        letter-spacing: -0.04em;
+        font-size: 20px;
+      }
+      .brand span {
+        font-size: 14px;
+        color: var(--muted);
+        letter-spacing: 0;
+        border-left: 1px solid var(--line);
+        padding-left: 11px;
+        margin-left: 3px;
+      }
+      .brand svg {
+        width: 34px;
+        height: 34px;
+        background: var(--ink);
+        color: var(--page);
+        padding: 5px;
+        border-radius: 9px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+      }
+      .journey {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 17px;
+        position: relative;
+      }
+      .journey:before {
+        content: "";
+        position: absolute;
+        left: 27px;
+        top: 53px;
+        bottom: 54px;
+        border-left: 2px dotted var(--line);
       }
       .field {
         position: relative;
+      }
+      .field i {
+        position: absolute;
+        left: 22px;
+        top: 36px;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        border: 3px solid var(--ink);
+      }
+      .field:focus-within {
+        box-shadow: 0 0 0 1px var(--focus);
+        border-radius: 15px;
+      }
+      .field:focus-within label {
+        color: var(--ink);
+      }
+      #destination:before,
+      #saved:before {
+        content: "";
+        position: absolute;
+        left: 52px;
+        right: 18px;
+        top: 0;
+        border-top: 1px solid var(--line);
+      }
+      label {
+        position: absolute;
+        left: 52px;
+        top: 14px;
+        color: var(--muted);
+        font-size: 13px;
+        cursor: text;
       }
       input,
       button {
         font: inherit;
         color: inherit;
-        border-radius: 8px;
+        border-radius: 12px;
         width: 100%;
-        min-height: 56px;
+        min-height: 54px;
       }
       input {
-        padding: 12px 14px 12px 49px;
-        border: 1px solid var(--line);
-        background: var(--surface);
-        font-size: 18px;
+        display: block;
+        height: 84px;
+        padding: 32px 14px 10px 52px;
+        border: 0;
+        background: transparent;
+        font-size: 17px;
+        text-overflow: ellipsis;
+      }
+      #bus {
+        font-size: 22px;
+        font-weight: 600;
+        letter-spacing: -0.03em;
+      }
+      input:focus-visible {
+        outline: none;
       }
       input::placeholder {
         color: var(--muted);
@@ -214,8 +295,8 @@
       }
       .field svg {
         position: absolute;
-        top: 17px;
-        left: 16px;
+        top: 31px;
+        left: 17px;
         pointer-events: none;
         color: var(--muted);
       }
@@ -260,16 +341,36 @@
         margin-top: 8px;
         gap: 4px;
       }
-      .row label {
-        margin: 0;
+
+      #actions:not([hidden]),
+      .row button {
+        display: flex;
+        align-items: center;
+        gap: 6px;
       }
-      .row[hidden] {
-        display: none;
+      .row button {
+        font-weight: 500;
+        font-size: 14px;
+        padding: 6px;
+        color: var(--muted);
+      }
+      .row svg {
+        width: 17px;
+        height: 17px;
+      }
+      .row button[aria-pressed="true"],
+      .row button[aria-expanded="true"] {
+        color: var(--ink);
+        background: transparent;
+      }
+      .row button[aria-pressed="true"] svg {
+        fill: currentColor;
       }
       #similar:not(:empty) {
         overflow-x: auto;
         scrollbar-width: none;
-        padding: 5px;
+        padding: 0 12px 10px 52px;
+        margin-top: 0;
         gap: 7px;
         justify-content: flex-start;
         font-size: 14px;
@@ -280,6 +381,8 @@
         display: none;
       }
       #similar button {
+        font-size: 14px;
+        min-height: 40px;
         background: var(--surface);
         border: 1px solid var(--line);
         min-width: max-content;
@@ -290,16 +393,28 @@
       #saved {
         max-height: 32vh;
         overflow: auto;
-        margin: 4px 0 10px;
-        padding: 6px 10px;
-        background: var(--surface);
-        border-radius: 8px;
-        border: 1px solid var(--line);
+        position: relative;
+        margin: 0;
+        padding: 10px 12px 10px 44px;
       }
       #saved button {
         width: 100%;
         text-align: left;
         overflow-wrap: anywhere;
+      }
+      #saved button[aria-current]::after {
+        content: "✓";
+        position: absolute;
+        right: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+      }
+      #saved button {
+        position: relative;
+        padding-right: 34px;
+      }
+      button[type="submit"]:disabled {
+        display: none;
       }
       #saved small {
         display: block;
@@ -314,6 +429,24 @@
         padding: 8px;
       }
       @media (max-width: 355px) {
+        main {
+          width: calc(100% - 28px);
+        }
+        .row button[type="button"] {
+          font-size: 13px;
+          gap: 4px;
+          padding: 4px;
+        }
+        .row,
+        #actions:not([hidden]) {
+          gap: 0;
+        }
+        .row svg {
+          width: 15px;
+        }
+        footer {
+          justify-content: center;
+        }
         button[type="button"] {
           font-size: 14px;
           padding: 5px;
@@ -324,19 +457,35 @@
         outline-offset: 2px;
       }
       footer {
-        margin: 24px auto 0;
+        margin: 26px auto 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
         color: var(--muted);
         font-size: 14px;
       }
-      footer svg {
-        width: 17px;
-        height: 17px;
-        vertical-align: -4px;
-        margin-right: 4px;
+      footer p,
+      #offline {
+        margin: 0;
+        font-size: 12px;
       }
-      footer p {
-        margin-top: 8px;
-        font-size: 13px;
+      #offline:before {
+        content: "";
+        display: inline-block;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: currentColor;
+        margin-right: 6px;
+        vertical-align: 2px;
+      }
+      footer a {
+        text-underline-offset: 3px;
+      }
+      #system {
+        margin: auto;
       }
       a {
         color: inherit;
@@ -511,8 +660,8 @@
         form {
           margin-top: 14px;
         }
-        label {
-          margin-top: 14px;
+        header {
+          margin-bottom: 24px;
         }
       }
     </style>
@@ -520,7 +669,13 @@
   <body>
     <main>
       <header>
-        <h1>BMTC Route Finder</h1>
+        <div class="brand">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="4" y="3" width="16" height="16" rx="3" />
+            <path d="M4 13h16M4 7h16M7 19v2m10-2v2M8 16h.1m7.9 0h.1" />
+          </svg>
+          <strong>BMTC</strong><span>Bengaluru</span>
+        </div>
         <button type="button" id="theme" aria-label="Switch to light mode">
           <svg id="sun" viewBox="0 0 24 24" aria-hidden="true">
             <circle cx="12" cy="12" r="4" />
@@ -533,76 +688,73 @@
           </svg>
         </button>
       </header>
+      <h1>Route finder</h1>
       <p>Check if your bus stops at your destination.</p>
       <form autocomplete="off">
-        <label for="bus">Bus number</label>
-        <div class="field">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <rect x="4" y="3" width="16" height="16" rx="3" />
-            <path d="M4 13h16M4 7h16M7 19v2m10-2v2M8 16h.1m7.9 0h.1" />
-          </svg>
-          <input
-            id="bus"
-            placeholder="e.g. 500D"
-            required
-            spellcheck="false"
-            autocapitalize="characters"
-            enterkeyhint="next"
-          />
+        <div class="journey">
+          <div class="field">
+            <i aria-hidden="true"></i><label for="bus">Bus number</label
+            ><input
+              id="bus"
+              placeholder="e.g. 500D"
+              required
+              spellcheck="false"
+              autocapitalize="characters"
+              enterkeyhint="next"
+            />
+          </div>
+          <div id="similar" role="group" aria-label="Similar bus numbers"></div>
+          <div class="field" id="destination">
+            <label for="stop">Destination stop</label>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
+              <circle cx="12" cy="10" r="2.8" />
+            </svg>
+            <input
+              id="stop"
+              placeholder="e.g. Central Silk Board"
+              required
+              enterkeyhint="search"
+            />
+          </div>
+          <div id="saved" hidden></div>
         </div>
-        <div id="similar" role="group" aria-label="Similar bus numbers"></div>
         <div class="row">
-          <label for="stop">Destination stop</label>
           <button
             type="button"
             id="favourites"
             aria-expanded="false"
             aria-controls="saved"
           >
-            ★ Favourites
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 4q0-1 1-1h12q1 0 1 1v17l-7-5-7 5Z" /></svg
+            ><span>Favourites</span>
           </button>
-        </div>
-        <div id="saved" hidden></div>
-        <div class="field">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
-            <circle cx="12" cy="10" r="2.8" />
-          </svg>
-          <input
-            id="stop"
-            placeholder="e.g. Central Silk Board"
-            required
-            enterkeyhint="search"
-          />
-        </div>
-        <div class="row" id="actions" hidden>
-          <button type="button" id="home" aria-pressed="false">
-            Set as home
-          </button>
-          <button type="button" id="star" aria-pressed="false">
-            ☆ Favourite
-          </button>
+          <div id="actions" hidden>
+            <button type="button" id="home" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 10 12 3l9 7v10H15v-7H9v7H3Z" /></svg
+              ><span>Set home</span>
+            </button>
+            <button type="button" id="star" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="m12 3 2.9 5.9 6.5 1-4.7 4.6 1.1 6.4-5.8-3-5.8 3 1.1-6.4-4.7-4.6 6.5-1Z"
+                /></svg
+              ><span>Star</span>
+            </button>
+          </div>
         </div>
         <p id="notice" role="status"></p>
-        <button type="submit">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="10" cy="10" r="7" />
-            <path d="m15 15 6 6" /></svg
-          >Check route
-        </button>
+        <button type="submit">Check route</button>
       </form>
       <section id="answer" aria-live="polite"></section>
       <footer>
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path
-            d="m2 2 20 20M2 8q2-2 5-2.7M11 4.5Q17 4 22 8M5 12q3-2.5 6-2.5M16 10q2 .6 3 2M8 16q4-3 8 0M12 20h.1"
-          /></svg
-        ><span id="offline">Searches work offline</span>
+        <span id="offline">Searches work offline</span>
         <p>
-          Bengaluru ·
           <a
             href="https://github.com/Vonter/bmtc-gtfs/tree/9932a4feec2df3d6586e16501cafb132e5d62fc8"
-            >Vonter BMTC data</a
+            >Vonter</a
           >
           · Dec 2026 ·
           <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>
@@ -617,4 +769,3 @@
     <script>{{script}}</script>
   </body>
 </html>
-

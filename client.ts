@@ -98,6 +98,7 @@ function showNumbers() {
     const label = candidates.get(id)!;
     similar.append(
       choice(label, () => {
+        showSaved(false);
         bus.value = label;
         busChanged();
         if (!stop.value) stop.focus();
@@ -134,13 +135,25 @@ function selectedStop() {
 function showActions() {
   const name = selectedStop();
   byId("actions").hidden = !name;
-  homeButton.textContent = name === home ? "Remove home" : "Set as home";
+  homeButton.querySelector("span")!.textContent =
+    name === home ? "Home" : "Set home";
+  homeButton.title = name === home ? "Remove home" : "Set as home";
   homeButton.setAttribute("aria-pressed", String(name === home));
-  star.textContent = stars.has(name) ? "★ Favourited" : "☆ Favourite";
+  star.querySelector("span")!.textContent = stars.has(name)
+    ? "Starred"
+    : "Star";
+  star.title = stars.has(name) ? "Remove favourite" : "Add favourite";
   star.setAttribute("aria-pressed", String(stars.has(name)));
 }
 function showSaved(open: boolean) {
   saved.hidden = !open;
+  document.querySelector<HTMLButtonElement>("button[type=submit]")!.disabled =
+    open;
+  byId("destination").hidden = open;
+  byId("actions").hidden = open || !selectedStop();
+  favourites.querySelector("span")!.textContent = open
+    ? "Close favourites"
+    : "Favourites";
   favourites.setAttribute("aria-expanded", String(open));
   saved.textContent = "";
   if (!open) return;
@@ -158,7 +171,7 @@ function showSaved(open: boolean) {
     saved.append(
       element(
         "p",
-        "Search for a stop, select it and tap ☆ Favourite to save it here.",
+        "Search for a stop, select it and tap Star to save it here.",
       ),
     );
   for (const name of list) {
@@ -167,6 +180,7 @@ function showSaved(open: boolean) {
       stopChanged();
       if (!bus.value) bus.focus();
     });
+    if (name === selectedStop()) button.setAttribute("aria-current", "true");
     const notes = [];
     if (name === home) notes.push("Home");
     if (served.has(name)) notes.push("On " + bus.value.trim());
@@ -327,6 +341,9 @@ function suggestStops(input: HTMLInputElement) {
   };
 }
 suggestStops(stop);
+stop.addEventListener("focus", () => {
+  if (selectedStop()) stop.select();
+});
 
 function pulse(match: boolean) {
   const layer = element("div");
@@ -443,6 +460,7 @@ function search() {
 }
 document.forms[0].onsubmit = (e) => {
   e.preventDefault();
+  showSaved(false);
   bus.blur();
   stop.blur();
   clearResult();
