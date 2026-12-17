@@ -117,8 +117,9 @@
         background: #ffe2e2;
       }
       :root[data-theme="light"] .pulse.match {
-        background: #d6f5e3;
+        background: #79e8a4;
       }
+      :root[data-theme="light"] body:has(.pulse.match) { --muted: #414141; }
       @keyframes expand {
         from {
           clip-path: circle(0% at center);
