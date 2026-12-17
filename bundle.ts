@@ -18,7 +18,16 @@ const build = await Bun.build({
 });
 if (!build.success) throw new AggregateError(build.logs);
 const script = await build.outputs[0].text();
-const html = (await Bun.file("page.html").text())
+const template = await Bun.file("page.html").text();
+const css = template.split("<style>")[1].split("</style>")[0];
+await Bun.write("agent_temp/style.css", css);
+const styles = await Bun.build({
+  entrypoints: ["agent_temp/style.css"],
+  minify: true,
+});
+if (!styles.success) throw new AggregateError(styles.logs);
+const html = template
+  .replace(css, await styles.outputs[0].text())
   .replace("{{routes}}", data)
   .replace("{{script}}", () => script);
 if (!html.includes(script) || html.includes("{{"))

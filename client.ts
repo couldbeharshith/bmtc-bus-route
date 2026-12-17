@@ -369,21 +369,34 @@ for (const input of [start, stop]) {
   });
 }
 
-function setMode(direct: boolean) {
-  between = direct;
-  editing = direct ? start : stop;
-  bus.disabled = direct;
-  start.disabled = !direct;
-  byId("number").hidden = direct;
-  byId("by-bus").setAttribute("aria-pressed", String(!direct));
-  byId("between").setAttribute("aria-pressed", String(direct));
-  byId("hint").textContent = direct
-    ? "Find direct buses between two stops."
+const transfers = byId("transfers");
+let includeTransfers = false;
+transfers.onclick = () => {
+  includeTransfers = !includeTransfers;
+  transfers.setAttribute("aria-checked", String(includeTransfers));
+  if (answer.childElementCount) {
+    clearResult();
+    findBuses();
+  }
+};
+
+function setMode(trip: boolean) {
+  if (between === trip) return;
+  between = trip;
+  transfers.hidden = !trip;
+  editing = trip ? start : stop;
+  bus.disabled = trip;
+  start.disabled = !trip;
+  byId("number").hidden = trip;
+  byId("by-bus").setAttribute("aria-pressed", String(!trip));
+  byId("between").setAttribute("aria-pressed", String(trip));
+  byId("hint").textContent = trip
+    ? "Choose your starting stop and destination."
     : "Check if your bus stops at your destination.";
   document.querySelector("button[type=submit]")!.textContent =
-    direct ? "Find buses" : "Check route";
-  answer.classList.toggle("direct", direct);
-  if (direct) similar.textContent = "";
+    trip ? "Find buses" : "Check route";
+  answer.classList.toggle("direct", trip);
+  if (trip) similar.textContent = "";
   else showNumbers();
   stopChanged();
 }
@@ -450,6 +463,87 @@ function search() {
     (id, i) => i > 0 && matches(id) ? (exact ? "Your stop" : "Match") : "");
 }
 
+type Leg = { bus: string; stops: number; towards: string };
+
+function showConnections(from: number, to: number) {
+  // Two distinct first buses suffice to find the shortest change at each stop,
+  // even when the best first and second legs have the same bus number.
+  const first = new Map<number, Leg[]>();
+  for (const [bus, ids] of routes) {
+    let board = ids.indexOf(from);
+    if (board < 0) continue;
+    for (let i = board + 1; i < ids.length && ids[i] !== to; i++) {
+      const id = ids[i];
+      if (id === from) {
+        board = i;
+        continue;
+      }
+      const options = first.get(id) || [];
+      const old = options.findIndex(leg => leg.bus === bus);
+      const stops = i - board;
+      if (old >= 0 && options[old].stops <= stops) continue;
+      if (old >= 0) options.splice(old, 1);
+      options.push({ bus, stops, towards: names[ids[ids.length - 1]] });
+      options.sort((a, b) => a.stops - b.stops);
+      if (options.length > 2) options.pop();
+      first.set(id, options);
+    }
+  }
+
+  const changes = new Map<number, { a: Leg; b: Leg; total: number; via: string }>();
+  for (const [bus, ids] of routes) {
+    let exit = ids.lastIndexOf(to);
+    for (let i = exit - 1; i >= 0 && ids[i] !== from; i--) {
+      const id = ids[i];
+      if (id === to) {
+        exit = i;
+        continue;
+      }
+      const a = first.get(id)?.find(leg => leg.bus !== bus);
+      if (!a) continue;
+      const total = a.stops + exit - i;
+      if (total >= (changes.get(id)?.total ?? Infinity)) continue;
+      const b = { bus, stops: exit - i, towards: names[ids[ids.length - 1]] };
+      changes.set(id, { a, b, total, via: names[id] });
+    }
+  }
+
+  const list = element("section");
+  list.id = "connections";
+  list.append(element("h2", changes.size ? "One transfer" : "No one-transfer routes"));
+  answer.append(list);
+  if (!changes.size) return;
+  list.append(element("p", "Fewest stops first. Transfer times aren’t available."));
+  const seen = new Set<string>();
+  const options = [...changes.values()].sort((x, y) => x.total - y.total)
+    .filter(({ a, b }) => {
+      const pair = a.bus + " → " + b.bus;
+      if (seen.has(pair)) return false;
+      seen.add(pair);
+      return true;
+    });
+  const more = choice("More connections", next);
+  function next() {
+    for (const { a, b, via, total } of options.splice(0, 5)) {
+      const card = element("details");
+      const summary = element("summary");
+      const heading = element("span");
+      heading.className = "route-heading";
+      heading.append(element("strong", a.bus + " → " + b.bus), element("span", total + " stops"));
+      summary.append(heading, element("p", "Change at " + via));
+      card.append(summary);
+      for (const [leg, end] of [[a, via], [b, names[to]]] as const) {
+        card.append(element("p", leg.bus + " towards " + leg.towards + " · " +
+          leg.stops + (leg.stops === 1 ? " stop to " : " stops to ") + end));
+      }
+      list.append(card);
+    }
+    if (options.length) list.append(more);
+    else more.remove();
+  }
+  next();
+}
+
 function findBuses() {
   const from = names.indexOf(selectedStop(start));
   const to = names.indexOf(selectedStop(stop));
@@ -472,6 +566,7 @@ function findBuses() {
         rides.set(name, { route, board, exit: i });
     }
   }
+  if (includeTransfers) showConnections(from, to);
   if (!rides.size) {
     answer.append(element("h2", "No direct buses in this direction"));
     return;

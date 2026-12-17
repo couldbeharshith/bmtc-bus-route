@@ -709,10 +709,53 @@
         padding: 4px;
         color: var(--muted);
       }
-      .modes button[aria-pressed="true"] {
+      .modes { position: relative; }
+      .modes::before {
+        content: "";
+        position: absolute;
+        inset: 3px 50% 3px 3px;
         background: var(--ink);
-        color: var(--page);
+        opacity: .14;
         border-radius: 9px;
+      }
+      .modes:has(#between[aria-pressed="true"])::before { transform: translateX(100%); }
+      .modes button[type="button"] { position: relative; background: transparent; }
+      .modes button[aria-pressed="true"] { color: var(--ink); }
+      #transfers:not([hidden]) {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        font-size: 14px;
+        padding: 6px;
+      }
+      #transfers::after {
+        content: "";
+        width: 36px;
+        height: 22px;
+        border-radius: 20px;
+        background: radial-gradient(circle at center, var(--page) 8px, transparent 9px)
+          left center / 22px 22px no-repeat var(--muted);
+      }
+      #transfers[aria-checked="true"]::after {
+        background-color: var(--ink);
+        background-position: right center;
+      }
+      #connections { margin-bottom: 18px; }
+      #connections details p { padding: 0 12px 12px; font-size: 14px; }
+      #connections details > p { color: var(--ink); }
+      @media (prefers-reduced-motion: no-preference) {
+        .modes::before { transition: transform .22s ease-out; }
+        button, #transfers::after, .field, .journey, body {
+          transition: color .18s, background-color .18s, background-position .18s, box-shadow .18s;
+        }
+        #origin, #number, #transfers, #saved, #answer:not(:empty), details[open] > :not(summary),
+        .suggestions:not([hidden]), #similar:not(:empty) {
+          animation: enter .18s ease-out;
+        }
+        @keyframes enter {
+          from { opacity: .45; transform: translateY(3px); }
+        }
       }
       #editing {
         margin: 10px 6px 0;
@@ -748,8 +791,8 @@
       </header>
       <h1>Route finder</h1>
       <div class="modes" role="group" aria-label="Search by">
-        <button type="button" id="by-bus" aria-pressed="true">Bus number</button>
-        <button type="button" id="between" aria-pressed="false">Between stops</button>
+        <button type="button" id="by-bus" aria-pressed="true">Check a bus</button>
+        <button type="button" id="between" aria-pressed="false">Plan a trip</button>
       </div>
       <p id="hint">Check if your bus stops at your destination.</p>
       <form autocomplete="off">
@@ -813,6 +856,7 @@
           </div>
         </div>
         <p id="notice" role="status"></p>
+        <button id="transfers" type="button" role="switch" aria-checked="false" hidden>Include connecting buses</button>
         <button type="submit">Check route</button>
       </form>
       <section id="answer" aria-live="polite"></section>

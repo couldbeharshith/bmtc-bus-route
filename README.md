@@ -4,7 +4,7 @@
 
 Check whether a Bengaluru BMTC bus serves your destination. Enter a number such as **500D** and choose **Central Silk Board**. Check the direction and route variant, then tap a timeline to see every stop. The number beside each stop is its position from the start of that trip.
 
-The Between stops tab lists direct buses for the selected direction, sorted by the fewest stops. Select either field to use Home or Starred stops.
+The Plan a trip tab lists direct buses for the selected direction, sorted by the fewest stops. Enable **Include connecting buses** for suggested trips with one change at a shared stop. Suggestions use stop order and count, without live schedules or transfer times. Select either field to use Home or Starred stops.
 
 The route finder accepts lowercase letters and hyphenated numbers. It suggests similar buses and lets you save a home stop and favourites in your browser. No account or location permission is needed.
 
