@@ -239,6 +239,7 @@ function clearResult() {
   document.querySelector(".pulse")?.remove();
 }
 function stopChanged() {
+  updateTools();
   clearResult();
   showActions();
   showSaved(false);
@@ -247,6 +248,7 @@ function busChanged() {
   clearResult();
   showNumbers();
   showSaved(!saved.hidden);
+  updateTools();
 }
 bus.oninput = () => {
   const value = busLabel(bus.value);
@@ -664,6 +666,139 @@ function renderRoutes(
   }
   answer.append(fragment);
 }
+type Search = [string, string];
+const quickKey = "bmtc.shortcuts.v1";
+const pins = new Set<string>();
+const trips: Search[] = [];
+const recentTrips: Search[] = [];
+const recentBuses: Search[] = [];
+try {
+  const data = JSON.parse(localStorage.getItem(quickKey) || "{}");
+  for (const label of data.pins || [])
+    if (typeof label === "string" && numbers.has(key(label))) pins.add(label);
+  for (const [field, target] of Object.entries({ trips, recentTrips, recentBuses })) {
+    for (const pair of data[field] || []) {
+      if (!Array.isArray(pair) || pair.length !== 2) continue;
+      const [a, b] = pair;
+      if (typeof a !== "string" || typeof b !== "string") continue;
+      if (field === "recentBuses" ? numbers.has(key(a)) : names.includes(a) && names.includes(b))
+        target.push([a, b]);
+    }
+  }
+} catch {
+  notice.textContent = "Shortcuts could not be loaded.";
+}
+
+const library = byId("library");
+const shortcuts = byId("shortcuts");
+const keep = byId("keep");
+const swap = byId("swap");
+function currentSearch(): Search {
+  return [
+    between ? selectedStop(start) : numbers.get(key(bus.value)) || "",
+    selectedStop() || (between ? "" : stop.value.trim()),
+  ];
+}
+function indexOfPair(list: Search[], [a, b]: Search) {
+  return list.findIndex(([x, y]) => x === a && y === b);
+}
+function updateTools() {
+  const pair = currentSearch();
+  const saved = between ? indexOfPair(trips, pair) >= 0 : pins.has(pair[0]);
+  keep.hidden = !pair[0] || (between && (!pair[1] || pair[0] === pair[1]));
+  keep.textContent = between
+    ? saved ? "Unsave trip" : "Save trip"
+    : saved ? "Unpin bus" : "Pin bus";
+  library.textContent = between ? "Saved & recent" : "Pinned & recent";
+  swap.hidden = !between;
+  shortcuts.hidden = true;
+  library.setAttribute("aria-expanded", "false");
+}
+function storeTools() {
+  try {
+    localStorage.setItem(quickKey, JSON.stringify({ pins: [...pins], trips, recentTrips, recentBuses }));
+  } catch {
+    notice.textContent = "Shortcuts are only available until you reload.";
+  }
+}
+keep.onclick = () => {
+  const pair = currentSearch();
+  if (between) {
+    const i = indexOfPair(trips, pair);
+    if (i < 0) trips.unshift(pair);
+    else trips.splice(i, 1);
+  } else if (!pins.delete(pair[0])) pins.add(pair[0]);
+  storeTools();
+  updateTools();
+};
+swap.onclick = () => {
+  [start.value, stop.value] = [stop.value, start.value];
+  stopChanged();
+};
+for (const input of [bus, start, stop]) {
+  const clear = choice("×", () => {
+    input.value = "";
+    input.focus();
+    input.dispatchEvent(new Event("input"));
+  });
+  clear.className = "clear";
+  clear.setAttribute("aria-label", "Clear " + input.labels![0].textContent!.toLowerCase());
+  input.after(clear);
+}
+
+function showTools() {
+  showSaved(false);
+  shortcuts.replaceChildren();
+  shortcuts.hidden = false;
+  library.setAttribute("aria-expanded", "true");
+  const recent = between ? recentTrips : recentBuses;
+  function addSearch([first, destination]: Search) {
+    const button = choice(first + " → " + destination, () => {
+      (between ? start : bus).value = first;
+      stop.value = destination;
+      stopChanged();
+      if (!between) showNumbers();
+      document.forms[0].requestSubmit();
+    });
+    button.className = "entry";
+    shortcuts.append(button);
+  }
+  if (between && trips.length) {
+    shortcuts.append(element("p", "Saved trips"));
+    trips.forEach(addSearch);
+  } else if (!between && pins.size) {
+    shortcuts.append(element("p", "Pinned buses"));
+    for (const label of pins) {
+      const button = choice(label, () => {
+        bus.value = label;
+        busChanged();
+        if (selectedStop()) document.forms[0].requestSubmit();
+        else stop.focus();
+      });
+      button.className = "pin";
+      shortcuts.append(button);
+    }
+  }
+  if (recent.length) {
+    shortcuts.append(element("p", "Recent searches"));
+    recent.forEach(addSearch);
+    const erase = choice("Clear recent searches", () => {
+      recent.length = 0;
+      storeTools();
+      showTools();
+      library.focus();
+    });
+    erase.className = "erase";
+    shortcuts.append(erase);
+  }
+  if (!shortcuts.childElementCount)
+    shortcuts.append(element("p", between
+      ? "Choose two stops to save a trip. Recent searches will appear here."
+      : "Enter a bus number to pin it. Recent searches will appear here."));
+}
+library.onclick = () => shortcuts.hidden ? showTools() : updateTools();
+updateTools();
+
 document.forms[0].onsubmit = (e) => {
   e.preventDefault();
   showSaved(false);
@@ -671,6 +806,16 @@ document.forms[0].onsubmit = (e) => {
   stop.blur();
   clearResult();
   start.blur();
+  updateTools();
+  const pair = currentSearch();
+  if (pair[0] && pair[1] && (!between || pair[0] !== pair[1])) {
+    const recent = between ? recentTrips : recentBuses;
+    const i = indexOfPair(recent, pair);
+    if (i >= 0) recent.splice(i, 1);
+    recent.unshift(pair);
+    if (recent.length > 5) recent.pop();
+    storeTools();
+  }
   if (between) findBuses();
   else search();
 };

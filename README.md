@@ -6,6 +6,8 @@ Check whether a Bengaluru BMTC bus serves your destination. Enter a number such 
 
 The Plan a trip tab lists direct buses for the selected direction, sorted by the fewest stops. Enable **Include connecting buses** for suggested trips with one change at a shared stop. Suggestions use stop order and count, without live schedules or transfer times. Select either field to use Home or Starred stops.
 
+Pin a bus in **Check a bus** or choose two stops and save the journey in **Plan a trip**. Use ⇅ to reverse the stops and × to clear a field. Each tab keeps its five most recent searches on this device. Clear recent searches from the shortcuts menu without removing pinned buses or saved trips.
+
 The route finder accepts lowercase letters and hyphenated numbers. It suggests similar buses and lets you save a home stop and favourites in your browser. No account or location permission is needed.
 
 ## Offline use
